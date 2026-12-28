@@ -1,5 +1,4 @@
 import {
-  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -34,7 +33,6 @@ export default function ExpensesTab({
 }) {
   const { user } = useAuth();
   const currentUserId = getId(user);
-  const groupOwnerId = getId(group?.owner);
 
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -124,11 +122,6 @@ export default function ExpensesTab({
     getId(exp.createdBy) === currentUserId ||
     getId(exp.payer) === currentUserId;
 
-  const canToggleShare = (detail, share) =>
-    groupOwnerId === currentUserId ||
-    getId(detail.payer) === currentUserId ||
-    getId(share.user) === currentUserId;
-
   const toggleExpand = async (expenseId) => {
     setShareError(null);
     if (expandedId === expenseId) {
@@ -144,17 +137,6 @@ export default function ExpensesTab({
       setShareError(extractApiError(err, 'Failed to load expense shares'));
     } finally {
       setDetailLoadingId(null);
-    }
-  };
-
-  const handleToggleSettled = async (detail, share) => {
-    setShareError(null);
-    try {
-      await api.patch(`/shares/${getId(share)}`, { isSettled: !share.isSettled });
-      const res = await api.get(`/expenses/${getId(detail)}`);
-      setDetailMap((prev) => ({ ...prev, [getId(detail)]: res.data.data }));
-    } catch (err) {
-      setShareError(extractApiError(err, 'Could not update settled status'));
     }
   };
 
@@ -331,49 +313,19 @@ export default function ExpensesTab({
                                   Expense Shares ({detail.shares.length})
                                 </div>
                                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                                  {detail.shares.map((share) => {
-                                    const allowed = canToggleShare(detail, share);
-                                    return (
-                                      <div
-                                        key={getId(share)}
-                                        className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs"
-                                      >
-                                        <div>
-                                          <div className="font-semibold text-slate-800">
-                                            {share.user?.name || 'Member'}
-                                          </div>
-                                          <div className="text-slate-500">
-                                            {formatINR(share.shareAmount)}
-                                          </div>
-                                        </div>
-
-                                        {allowed ? (
-                                          <button
-                                            type="button"
-                                            onClick={() => handleToggleSettled(detail, share)}
-                                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                                              share.isSettled
-                                                ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
-                                                : 'bg-slate-100 text-slate-600 hover:bg-indigo-100 hover:text-indigo-700'
-                                            }`}
-                                          >
-                                            <CheckCircle2 className="h-3 w-3" />
-                                            {share.isSettled ? 'Settled' : 'Mark settled'}
-                                          </button>
-                                        ) : (
-                                          <span
-                                            className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                                              share.isSettled
-                                                ? 'bg-emerald-50 text-emerald-700'
-                                                : 'bg-slate-100 text-slate-500'
-                                            }`}
-                                          >
-                                            {share.isSettled ? 'Settled' : 'Unsettled'}
-                                          </span>
-                                        )}
+                                  {detail.shares.map((share) => (
+                                    <div
+                                      key={getId(share)}
+                                      className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs"
+                                    >
+                                      <div className="font-semibold text-slate-800">
+                                        {share.user?.name || 'Member'}
                                       </div>
-                                    );
-                                  })}
+                                      <div className="text-slate-500">
+                                        {formatINR(share.shareAmount)}
+                                      </div>
+                                    </div>
+                                  ))}
                                 </div>
                               </div>
                             ) : (
